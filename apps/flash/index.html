@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单词卡 · 翻一张，记一个</title>
+<meta name="description" content="一个纯前端的英语单词卡：翻卡看释义、标记认识与否、每轮十张、进度存在本地浏览器。">
+<style>
+  :root{
+    --cream:#FBF6EC;
+    --paper:#FFFDF7;
+    --beige:#F3E9D7;
+    --brown:#7F5C39;
+    --ink:#3B2E22;
+    --muted:#7A6552;
+    --line:rgba(139,110,80,.16);
+    --mint:#D5E8DD;
+    --mint-deep:#8FBFA8;
+    --pink:#F7DCDC;
+    --pink-deep:#E4A7A7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background-color:var(--cream);
+    background-image:radial-gradient(rgba(139,110,80,.10) 1px, transparent 1px);
+    background-size:18px 18px;
+    color:var(--ink);
+    line-height:1.65;
+    min-height:100vh;
+    padding:38px 20px 60px;
+  }
+  .app{max-width:660px;margin:0 auto;}
+
+  /* ---------- 头部 ---------- */
+  .head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .eyebrow{
+    display:inline-block;
+    font-size:.72rem;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .head h1{font-size:1.75rem;line-height:1.35;letter-spacing:-.01em;}
+  .saved{
+    font-size:.76rem;
+    color:var(--muted);
+    background:var(--paper);
+    border:1.4px dashed var(--line);
+    border-radius:999px;
+    padding:5px 13px;
+    white-space:nowrap;
+  }
+  .saved b{color:var(--brown);font-variant-numeric:tabular-nums;}
+
+  /* ---------- 进度 ---------- */
+  .progress{margin-bottom:18px;}
+  .progress__bar{
+    height:7px;
+    border-radius:999px;
+    background:#EFE3D0;
+    overflow:hidden;
+  }
+  .progress__fill{
+    height:100%;
+    width:0;
+    border-radius:999px;
+    background:linear-gradient(90deg,#E0A15C,#C08B4F);
+    transition:width .45s cubic-bezier(.3,.9,.3,1);
+  }
+  .progress__meta{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:7px;
+    font-size:.75rem;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .progress__meta b{color:var(--brown);}
+
+  /* ---------- 卡片 ---------- */
+  .stage{perspective:1400px;margin-bottom:18px;}
+  .card{
+    position:relative;
+    width:100%;
+    height:326px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform .6s cubic-bezier(.32,.86,.36,1);
+    will-change:transform;
+  }
+  .card.is-flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:8px;
+    padding:28px 30px;
+    border-radius:24px;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    box-shadow:0 18px 40px -26px rgba(74,46,27,.55);
+    text-align:center;
+  }
+  .face--front{
+    background:var(--paper);
+    border:1.4px solid rgba(139,110,80,.12);
+  }
+  .face--front::after{
+    content:"";
+    position:absolute;
+    inset:12px;
+    border:1.4px dashed rgba(192,139,79,.26);
+    border-radius:16px;
+    pointer-events:none;
+  }
+  .face--back{
+    background:linear-gradient(160deg,#FFFDF7 0%,#FBF4E4 100%);
+    border:1.4px solid rgba(139,110,80,.12);
+    transform:rotateY(180deg);
+    justify-content:center;
+    gap:12px;
+  }
+  .word{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:2.9rem;
+    line-height:1.15;
+    letter-spacing:.01em;
+    color:var(--brown);
+    word-break:break-word;
+  }
+  .phonetic{
+    font-family:Georgia,serif;
+    font-size:.95rem;
+    color:var(--muted);
+    letter-spacing:.02em;
+  }
+  .hint{
+    position:absolute;
+    bottom:20px;
+    left:0;right:0;
+    font-size:.74rem;
+    color:#A69684;
+    letter-spacing:.04em;
+  }
+  .pos{
+    display:inline-block;
+    font-size:.74rem;
+    letter-spacing:.04em;
+    color:#4F7A65;
+    background:var(--mint);
+    border-radius:999px;
+    padding:2px 11px;
+  }
+  .meaning{
+    font-size:1.5rem;
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.5;
+  }
+  .example{
+    font-family:Georgia,serif;
+    font-size:.9rem;
+    line-height:1.7;
+    color:var(--muted);
+    max-width:34ch;
+  }
+  .example em{font-style:italic;color:#8A6A48;}
+
+  /* ---------- 按钮 ---------- */
+  .controls{display:flex;gap:10px;}
+  .controls button{
+    flex:1;
+    font:inherit;
+    font-size:.92rem;
+    font-weight:600;
+    padding:13px 10px;
+    border-radius:12px;
+    border:1.4px solid transparent;
+    cursor:pointer;
+    transition:transform .18s ease, background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .controls button:active{transform:translateY(1px);}
+  .btn-unknown{
+    color:#8A5350;
+    background:rgba(247,220,220,.55);
+    border-color:rgba(228,167,167,.55);
+  }
+  .btn-unknown:hover{background:rgba(247,220,220,.95);}
+  .btn-flip{
+    flex:.8;
+    color:var(--muted);
+    background:transparent;
+    border-color:var(--line);
+  }
+  .btn-flip:hover{background:rgba(255,253,247,.9);border-color:rgba(192,139,79,.4);}
+  .btn-known{
+    color:#fff;
+    background:#8FBFA8;
+    border-color:#8FBFA8;
+  }
+  .btn-known:hover{background:#7DB09A;}
+
+  /* ---------- 完成页 ---------- */
+  .done{
+    display:none;
+    background:var(--paper);
+    border:1.4px dashed rgba(192,139,79,.34);
+    border-radius:24px;
+    padding:40px 30px 34px;
+    text-align:center;
+    box-shadow:0 18px 40px -30px rgba(74,46,27,.5);
+  }
+  .done.is-on{display:block;animation:pop .45s cubic-bezier(.3,.9,.3,1);}
+  @keyframes pop{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .done h2{font-size:1.3rem;color:var(--brown);margin-bottom:6px;}
+  .done .score{
+    font-size:3rem;
+    font-weight:700;
+    color:var(--brown);
+    line-height:1.2;
+    font-variant-numeric:tabular-nums;
+  }
+  .done .score span{font-size:1.1rem;font-weight:400;color:var(--muted);margin-left:2px;}
+  .done p.note{font-size:.86rem;color:var(--muted);margin-bottom:22px;}
+  .done .controls{max-width:420px;margin:0 auto;}
+  .done .controls button{flex:1;}
+
+  .tip{
+    margin-top:26px;
+    font-size:.74rem;
+    line-height:1.7;
+    color:var(--muted);
+    text-align:center;
+  }
+  .tip kbd{
+    font-family:inherit;
+    font-size:.72rem;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:1px 5px;
+    color:var(--brown);
+  }
+
+  @media (max-width:560px){
+    body{padding:26px 16px 50px;}
+    .head h1{font-size:1.45rem;}
+    .card{height:290px;}
+    .word{font-size:2.3rem;}
+    .meaning{font-size:1.25rem;}
+    .example{font-size:.82rem;}
+    .controls button{font-size:.85rem;padding:13px 6px;}
+    .btn-flip{flex:.62;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card{transition:none;}
+    .progress__fill{transition:none;}
+    .done.is-on{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="head">
+    <div>
+      <span class="eyebrow">Word cards</span>
+      <h1>翻一张，记一个</h1>
+    </div>
+    <span class="saved">累计记住 <b id="savedCount">0</b> / <span id="totalWords">0</span> 个词</span>
+  </header>
+
+  <div class="progress">
+    <div class="progress__bar"><div class="progress__fill" id="fill"></div></div>
+    <p class="progress__meta">
+      <span>第 <b id="cur">1</b> / <span id="roundTotal">10</span> 张</span>
+      <span>这一轮认识 <b id="knownCount">0</b> 张</span>
+    </p>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="card" id="card" role="button" tabindex="0" aria-label="单词卡，点击翻面">
+      <div class="face face--front">
+        <span class="word" id="word">allocate</span>
+        <span class="phonetic" id="phonetic">/ˈæləkeɪt/</span>
+        <span class="hint">点击卡片，或按空格翻面</span>
+      </div>
+      <div class="face face--back">
+        <span class="pos" id="pos">v.</span>
+        <span class="meaning" id="meaning">分配，拨给</span>
+        <span class="example" id="example">The school <em>allocated</em> more funds to the library.</span>
+        <span class="hint">← 不认识　　→ 认识</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button class="btn-unknown" id="btnUnknown" type="button">不认识</button>
+    <button class="btn-flip" id="btnFlip" type="button">翻面</button>
+    <button class="btn-known" id="btnKnown" type="button">认识</button>
+  </div>
+
+  <section class="done" id="done" aria-live="polite">
+    <h2 id="doneTitle">这一轮结束了</h2>
+    <p class="score"><b id="doneScore">8</b><span> / 10</span></p>
+    <p class="note" id="doneNote">记住 8 个，还有 2 个下次再见面。</p>
+    <div class="controls">
+      <button class="btn-flip" id="btnAgain" type="button">再来一轮</button>
+      <button class="btn-known" id="btnRetry" type="button">只练没记住的</button>
+    </div>
+  </section>
+
+  <p class="tip">
+    快捷键：<kbd>空格</kbd> 翻面　<kbd>←</kbd> 不认识　<kbd>→</kbd> 认识<br>
+    认识过的词会记在浏览器本地，下次打开还在。
+  </p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 词库（CET-4 常见词） ================= */
+  var WORDS = [
+    { w: 'allocate',    p: '/ˈæləkeɪt/',      pos: 'v.',   m: '分配，拨给',      e: 'The school <em>allocated</em> more funds to the library.' },
+    { w: 'subtle',      p: '/ˈsʌtl/',         pos: 'adj.', m: '微妙的；不易察觉的', e: 'There is a <em>subtle</em> difference between the two plans.' },
+    { w: 'derive',      p: '/dɪˈraɪv/',       pos: 'v.',   m: '得到；起源于',    e: 'The word <em>derives</em> from an old Latin root.' },
+    { w: 'abundant',    p: '/əˈbʌndənt/',     pos: 'adj.', m: '丰富的，充裕的',  e: 'The region has <em>abundant</em> water resources.' },
+    { w: 'compensate',  p: '/ˈkɒmpenseɪt/',   pos: 'v.',   m: '补偿，弥补',      e: 'Nothing can <em>compensate</em> for the lost time.' },
+    { w: 'deliberate',  p: '/dɪˈlɪbərət/',    pos: 'adj.', m: '故意的；从容的',  e: 'It was a <em>deliberate</em> choice, not an accident.' },
+    { w: 'diminish',    p: '/dɪˈmɪnɪʃ/',      pos: 'v.',   m: '减少，减弱',      e: 'The pain gradually <em>diminished</em> after a week.' },
+    { w: 'eliminate',   p: '/ɪˈlɪmɪneɪt/',    pos: 'v.',   m: '排除，剔除',      e: 'We <em>eliminated</em> three options before the meeting.' },
+    { w: 'fundamental', p: '/ˌfʌndəˈmentl/',  pos: 'adj.', m: '基本的，根本的',  e: 'Trust is <em>fundamental</em> to any teamwork.' },
+    { w: 'impose',      p: '/ɪmˈpəʊz/',       pos: 'v.',   m: '强加；征收',      e: 'Don\u2019t <em>impose</em> your own habits on others.' },
+    { w: 'inevitable',  p: '/ɪnˈevɪtəbl/',    pos: 'adj.', m: '不可避免的',      e: 'Some mistakes are <em>inevitable</em> when you learn fast.' },
+    { w: 'justify',     p: '/ˈdʒʌstɪfaɪ/',    pos: 'v.',   m: '证明…正当',      e: 'How do you <em>justify</em> the extra cost?' },
+    { w: 'maintain',    p: '/meɪnˈteɪn/',     pos: 'v.',   m: '维持；主张',      e: 'It is hard to <em>maintain</em> this pace for a term.' },
+    { w: 'negligible',  p: '/ˈneɡlɪdʒəbl/',   pos: 'adj.', m: '微不足道的',      e: 'The difference between the two results is <em>negligible</em>.' },
+    { w: 'occupy',      p: '/ˈɒkjupaɪ/',      pos: 'v.',   m: '占据；占用',      e: 'The desk <em>occupies</em> half of the little room.' },
+    { w: 'perceive',    p: '/pəˈsiːv/',       pos: 'v.',   m: '察觉；理解为',    e: 'People <em>perceive</em> risk in very different ways.' },
+    { w: 'reluctant',   p: '/rɪˈlʌktənt/',    pos: 'adj.', m: '不情愿的',        e: 'He was <em>reluctant</em> to ask for help at first.' },
+    { w: 'sufficient',  p: '/səˈfɪʃnt/',      pos: 'adj.', m: '足够的',          e: 'We still have <em>sufficient</em> time to revise.' },
+    { w: 'transform',   p: '/trænsˈfɔːm/',    pos: 'v.',   m: '转变，改造',      e: 'One chart <em>transformed</em> the way we read the data.' },
+    { w: 'vulnerable',  p: '/ˈvʌlnərəbl/',    pos: 'adj.', m: '脆弱的，易受伤的', e: 'Old systems are <em>vulnerable</em> to small attacks.' }
+  ];
+
+  var ROUND_SIZE = 10;
+  var STORAGE_KEY = 'flash_app_data_v1';
+
+  /* ================= 数据 ================= */
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (d && Object.prototype.toString.call(d.known) === '[object Array]') return d;
+    } catch (e) {}
+    return { known: [] };
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  var store = load();
+
+  /* ================= 状态 ================= */
+  var deck = [];       // 本轮要背的词
+  var index = 0;       // 当前第几张
+  var knownThisRound = 0;
+  var missed = [];     // 本轮没记住的词
+
+  var card = document.getElementById('card');
+  var stage = document.getElementById('stage');
+  var doneBox = document.getElementById('done');
+  var controls = document.getElementById('controls');
+
+  /* ================= 启动 ================= */
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startRound(list) {
+    deck = list && list.length ? list.slice() : shuffle(WORDS).slice(0, ROUND_SIZE);
+    index = 0;
+    knownThisRound = 0;
+    missed = [];
+    doneBox.classList.remove('is-on');
+    stage.style.display = '';
+    controls.style.display = '';
+    paint();
+  }
+
+  function paint() {
+    var item = deck[index];
+    if (!item) return finish();
+
+    card.classList.remove('is-flipped');
+    document.getElementById('word').textContent = item.w;
+    document.getElementById('phonetic').textContent = item.p;
+    document.getElementById('pos').textContent = item.pos;
+    document.getElementById('meaning').textContent = item.m;
+    document.getElementById('example').innerHTML = item.e;
+
+    document.getElementById('cur').textContent = index + 1;
+    document.getElementById('roundTotal').textContent = deck.length;
+    document.getElementById('knownCount').textContent = knownThisRound;
+    document.getElementById('fill').style.width = (index / deck.length * 100) + '%';
+
+    document.getElementById('savedCount').textContent = store.known.length;
+    document.getElementById('totalWords').textContent = WORDS.length;
+  }
+
+  function flip() {
+    card.classList.toggle('is-flipped');
+  }
+
+  function mark(known) {
+    var item = deck[index];
+    if (!item) return;
+
+    if (known) {
+      knownThisRound++;
+      if (store.known.indexOf(item.w) === -1) {
+        store.known.push(item.w);
+        save();
+      }
+    } else {
+      missed.push(item);
+      // 没记住的从"已掌握"里退回去
+      var at = store.known.indexOf(item.w);
+      if (at > -1) {
+        store.known.splice(at, 1);
+        save();
+      }
+    }
+
+    index++;
+    if (index >= deck.length) {
+      document.getElementById('fill').style.width = '100%';
+      finish();
+    } else {
+      paint();
+    }
+  }
+
+  function finish() {
+    stage.style.display = 'none';
+    controls.style.display = 'none';
+    doneBox.classList.add('is-on');
+
+    var total = deck.length;
+    var rate = total ? Math.round(knownThisRound / total * 100) : 0;
+    document.getElementById('doneScore').innerHTML = knownThisRound + '<span> / ' + total + '</span>';
+    document.getElementById('doneTitle').textContent = rate >= 80 ? '这一轮很顺' : '这一轮有点吃力';
+    document.getElementById('doneNote').textContent = missed.length
+      ? '记住 ' + knownThisRound + ' 个，还有 ' + missed.length + ' 个下次再见面。'
+      : '全部记住了，可以换一批新词了。';
+    document.getElementById('btnRetry').disabled = !missed.length;
+    document.getElementById('btnRetry').style.opacity = missed.length ? '1' : '.45';
+    document.getElementById('savedCount').textContent = store.known.length;
+  }
+
+  /* ================= 事件 ================= */
+  card.addEventListener('click', flip);
+  card.addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      flip();
+    }
+  });
+
+  document.getElementById('btnFlip').addEventListener('click', flip);
+  document.getElementById('btnKnown').addEventListener('click', function () { mark(true); });
+  document.getElementById('btnUnknown').addEventListener('click', function () { mark(false); });
+
+  document.getElementById('btnAgain').addEventListener('click', function () {
+    startRound(null);
+  });
+  document.getElementById('btnRetry').addEventListener('click', function () {
+    if (missed.length) startRound(shuffle(missed));
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!doneBox.classList.contains('is-on')) {
+      if (e.key === ' ') { e.preventDefault(); flip(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); mark(false); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); mark(true); }
+    }
+  });
+
+  /* ================= 开始 ================= */
+  startRound(null);
+})();
+</script>
+</body>
+</html>

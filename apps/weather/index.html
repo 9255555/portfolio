@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>天气查询</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      font-size: 24px;
+      margin-bottom: 24px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #667eea;
+    }
+
+    .search-box button {
+      padding: 12px 24px;
+      font-size: 16px;
+      color: #fff;
+      background: #667eea;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .search-box button:hover {
+      background: #5568d3;
+    }
+
+    .search-box button:disabled {
+      background: #a0a8d0;
+      cursor: not-allowed;
+    }
+
+    /* 加载状态 */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 32px 0;
+      color: #666;
+    }
+
+    .loading .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 12px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 错误提示 */
+    .error {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: #d93025;
+      background: #fce8e6;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    /* 天气结果 */
+    .result {
+      display: none;
+    }
+
+    .city-name {
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .weather-desc {
+      text-align: center;
+      font-size: 16px;
+      color: #777;
+      margin-bottom: 20px;
+    }
+
+    .temperature {
+      text-align: center;
+      font-size: 56px;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 24px;
+    }
+
+    .details {
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .detail-item {
+      text-align: center;
+    }
+
+    .detail-item .label {
+      font-size: 14px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+
+    .detail-item .value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>天气查询</h1>
+
+    <div class="search-box">
+      <input type="text" id="cityInput" placeholder="请输入城市名，如：北京 / Beijing">
+      <button id="searchBtn">搜索</button>
+    </div>
+
+    <!-- 加载状态 -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>正在查询...</p>
+    </div>
+
+    <!-- 错误提示 -->
+    <div class="error" id="error"></div>
+
+    <!-- 天气结果 -->
+    <div class="result" id="result">
+      <div class="city-name" id="cityName"></div>
+      <div class="weather-desc" id="weatherDesc"></div>
+      <div class="temperature" id="temperature"></div>
+      <div class="details">
+        <div class="detail-item">
+          <div class="label">湿度</div>
+          <div class="value" id="humidity"></div>
+        </div>
+        <div class="detail-item">
+          <div class="label">风速</div>
+          <div class="value" id="windSpeed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 数据来源：Open-Meteo（免费、无需 API Key，支持浏览器直接跨域请求）
+    // 地理编码：https://geocoding-api.open-meteo.com  |  天气：https://api.open-meteo.com
+
+    const cityInput = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error');
+    const resultEl = document.getElementById('result');
+
+    // WMO 天气代码 → 中文描述
+    const WEATHER_TEXT = {
+      0: '晴', 1: '大致晴朗', 2: '多云', 3: '阴',
+      45: '有雾', 48: '雾凇',
+      51: '小毛毛雨', 53: '毛毛雨', 55: '大毛毛雨',
+      56: '冻毛毛雨', 57: '强冻毛毛雨',
+      61: '小雨', 63: '中雨', 65: '大雨',
+      66: '冻雨', 67: '强冻雨',
+      71: '小雪', 73: '中雪', 75: '大雪', 77: '雪粒',
+      80: '阵雨', 81: '中阵雨', 82: '强阵雨',
+      85: '阵雪', 86: '强阵雪',
+      95: '雷阵雨', 96: '雷阵雨伴小冰雹', 99: '雷阵雨伴大冰雹'
+    };
+
+    // 显示某个面板，隐藏其余
+    function showPanel(panel) {
+      loadingEl.style.display = panel === 'loading' ? 'block' : 'none';
+      errorEl.style.display = panel === 'error' ? 'block' : 'none';
+      resultEl.style.display = panel === 'result' ? 'block' : 'none';
+    }
+
+    function showError(message) {
+      errorEl.textContent = message;
+      showPanel('error');
+    }
+
+    async function searchWeather() {
+      const city = cityInput.value.trim();
+
+      if (!city) {
+        showError('请输入城市名');
+        return;
+      }
+
+      // 进入加载状态
+      showPanel('loading');
+      searchBtn.disabled = true;
+
+      try {
+        // 1. 城市名 → 经纬度
+        const geoRes = await fetch(
+          'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city)
+          + '&count=1&language=zh&format=json'
+        );
+        if (!geoRes.ok) {
+          throw new Error('查询失败（HTTP ' + geoRes.status + '），请稍后重试');
+        }
+        const geo = await geoRes.json();
+        if (!geo.results || !geo.results.length) {
+          throw new Error('找不到城市「' + city + '」，换个写法试试（如：武汉 / Wuhan）');
+        }
+        const place = geo.results[0];
+
+        // 2. 经纬度 → 实时天气
+        const weatherRes = await fetch(
+          'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude
+          + '&longitude=' + place.longitude
+          + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code'
+          + '&timezone=auto'
+        );
+        if (!weatherRes.ok) {
+          throw new Error('天气查询失败（HTTP ' + weatherRes.status + '），请稍后重试');
+        }
+        const meteo = await weatherRes.json();
+        const current = meteo.current || {};
+
+        if (typeof current.temperature_2m !== 'number') {
+          throw new Error('这家城市暂时没有实时数据，换一个试试');
+        }
+
+        // 3. 渲染结果
+        document.getElementById('cityName').textContent =
+          place.name + (place.country ? '，' + place.country : '');
+        document.getElementById('weatherDesc').textContent =
+          WEATHER_TEXT[current.weather_code] || '天气状况未知';
+        document.getElementById('temperature').textContent =
+          Math.round(current.temperature_2m) + '°C';
+        document.getElementById('humidity').textContent =
+          Math.round(current.relative_humidity_2m) + '%';
+        document.getElementById('windSpeed').textContent =
+          (current.wind_speed_10m / 3.6).toFixed(1) + ' m/s';
+
+        showPanel('result');
+      } catch (err) {
+        if (err instanceof TypeError) {
+          showError('网络连接失败，请检查网络后重试');
+        } else {
+          showError(err.message);
+        }
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    // 点击按钮搜索
+    searchBtn.addEventListener('click', searchWeather);
+
+    // 按回车也可以搜索
+    cityInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        searchWeather();
+      }
+    });
+  </script>
+</body>
+</html>

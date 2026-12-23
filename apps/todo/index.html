@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>待办事项</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e4e7ef;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #4f6bed;
+    --primary-hover: #3e57d4;
+    --danger: #ef4444;
+    --high: #ef4444;
+    --medium: #f59e0b;
+    --low: #10b981;
+    --work: #4f6bed;
+    --study: #8b5cf6;
+    --life: #10b981;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 0 60px;
+  }
+
+  h1 {
+    font-size: 28px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  /* 表单 */
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .form-row:last-child { margin-bottom: 0; }
+
+  .input, .select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--primary);
+  }
+
+  .form-row .input { flex: 1 1 200px; min-width: 0; }
+  .form-row .select { flex: 0 0 120px; }
+
+  .btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+    min-height: 40px;
+  }
+  .btn:active { opacity: 0.8; }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .btn-danger:hover { background: rgba(239,68,68,0.08); }
+
+  /* 筛选栏 */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .filter-bar .select { flex: 0 0 130px; }
+  .filter-bar .search { flex: 1 1 180px; min-width: 0; }
+
+  .filter-bar label {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* 待办列表 */
+  .todo-list {
+    list-style: none;
+  }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .todo-item:last-child { border-bottom: none; }
+
+  .todo-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .todo-title {
+    font-size: 15px;
+    word-break: break-word;
+  }
+
+  .todo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #fff;
+  }
+  .tag.work  { background: var(--work); }
+  .tag.study { background: var(--study); }
+  .tag.life  { background: var(--life); }
+
+  .priority-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .priority-dot.high   { background: var(--high); }
+  .priority-dot.medium { background: var(--medium); }
+  .priority-dot.low    { background: var(--low); }
+
+  .priority-text {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px 10px;
+    font-size: 14px;
+  }
+
+  .stats {
+    font-size: 13px;
+    color: var(--muted);
+    padding: 0 4px 10px;
+  }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 22px; }
+    .form-row .select, .filter-bar .select { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 待办事项</h1>
+
+    <!-- 新增待办表单 -->
+    <div class="card">
+      <div class="form-row">
+        <input id="titleInput" class="input" type="text" placeholder="输入待办标题..." maxlength="200" />
+      </div>
+      <div class="form-row">
+        <select id="categorySelect" class="select">
+          <option value="work">工作</option>
+          <option value="study">学习</option>
+          <option value="life">生活</option>
+        </select>
+        <select id="prioritySelect" class="select">
+          <option value="high">高优先级</option>
+          <option value="medium" selected>中优先级</option>
+          <option value="low">低优先级</option>
+        </select>
+        <button id="addBtn" class="btn btn-primary">添加</button>
+      </div>
+    </div>
+
+    <!-- 筛选 + 搜索 -->
+    <div class="card">
+      <div class="filter-bar">
+        <label>分类</label>
+        <select id="filterCategory" class="select">
+          <option value="">全部</option>
+          <option value="work">工作</option>
+          <option value="study">学习</option>
+          <option value="life">生活</option>
+        </select>
+        <label>优先级</label>
+        <select id="filterPriority" class="select">
+          <option value="">全部</option>
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低</option>
+        </select>
+        <input id="searchInput" class="input search" type="text" placeholder="🔍 模糊搜索标题..." />
+      </div>
+    </div>
+
+    <!-- 待办列表 -->
+    <div class="card">
+      <div id="stats" class="stats"></div>
+      <ul id="todoList" class="todo-list"></ul>
+      <div id="emptyState" class="empty" style="display:none;">暂无待办事项</div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'todo_app_data_v1';
+
+  var CATEGORY_MAP = {
+    work:  '工作',
+    study: '学习',
+    life:  '生活'
+  };
+  var PRIORITY_MAP = {
+    high:   '高',
+    medium: '中',
+    low:    '低'
+  };
+  var PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+
+  // 数据模型：todos = [{ id, title, category, priority, createdAt }]
+  var todos = [];
+
+  // ---------- 持久化 ----------
+  function loadTodos() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data)) return [];
+      // 过滤脏数据，只保留合法结构
+      return data.filter(function (item) {
+        return item && typeof item.id === 'string' &&
+               typeof item.title === 'string' &&
+               item.category in CATEGORY_MAP &&
+               item.priority in PRIORITY_MAP;
+      });
+    } catch (e) {
+      console.warn('读取本地数据失败，已重置:', e);
+      return [];
+    }
+  }
+
+  function saveTodos() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    } catch (e) {
+      console.warn('保存数据失败:', e);
+      alert('保存失败，可能是浏览器存储空间已满。');
+    }
+  }
+
+  // ---------- 业务动作 ----------
+  function addTodo(title, category, priority) {
+    var item = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      title: title,
+      category: category,
+      priority: priority,
+      createdAt: Date.now()
+    };
+    todos.push(item);
+    saveTodos();
+  }
+
+  function deleteTodo(id) {
+    todos = todos.filter(function (t) { return t.id !== id; });
+    saveTodos();
+  }
+
+  // ---------- 筛选/搜索 ----------
+  function getFilteredTodos() {
+    var cat = document.getElementById('filterCategory').value;
+    var pri = document.getElementById('filterPriority').value;
+    var kw = document.getElementById('searchInput').value.trim().toLowerCase();
+
+    return todos.filter(function (t) {
+      if (cat && t.category !== cat) return false;
+      if (pri && t.priority !== pri) return false;
+      if (kw && t.title.toLowerCase().indexOf(kw) === -1) return false;
+      return true;
+    }).sort(function (a, b) {
+      // 优先级排序（高→中→低），同级按创建时间倒序
+      if (PRIORITY_ORDER[a.priority] !== PRIORITY_ORDER[b.priority]) {
+        return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+      }
+      return b.createdAt - a.createdAt;
+    });
+  }
+
+  // ---------- 渲染 ----------
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function render() {
+    var list = document.getElementById('todoList');
+    var empty = document.getElementById('emptyState');
+    var stats = document.getElementById('stats');
+    var filtered = getFilteredTodos();
+
+    list.innerHTML = '';
+    stats.textContent = '共 ' + todos.length + ' 条，当前显示 ' + filtered.length + ' 条';
+
+    if (filtered.length === 0) {
+      empty.style.display = 'block';
+      empty.textContent = todos.length === 0 ? '暂无待办事项，快去添加一条吧～' : '没有匹配的待办事项';
+      return;
+    }
+    empty.style.display = 'none';
+
+    var frag = document.createDocumentFragment();
+    filtered.forEach(function (t) {
+      var li = document.createElement('li');
+      li.className = 'todo-item';
+
+      var content = document.createElement('div');
+      content.className = 'todo-content';
+
+      var title = document.createElement('div');
+      title.className = 'todo-title';
+      title.textContent = t.title;
+
+      var meta = document.createElement('div');
+      meta.className = 'todo-meta';
+
+      var catTag = document.createElement('span');
+      catTag.className = 'tag ' + t.category;
+      catTag.textContent = CATEGORY_MAP[t.category];
+
+      var priTag = document.createElement('span');
+      priTag.className = 'priority-text';
+      var dot = document.createElement('span');
+      dot.className = 'priority-dot ' + t.priority;
+      priTag.appendChild(dot);
+      priTag.appendChild(document.createTextNode(PRIORITY_MAP[t.priority] + '优先级'));
+
+      meta.appendChild(catTag);
+      meta.appendChild(priTag);
+
+      content.appendChild(title);
+      content.appendChild(meta);
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger';
+      delBtn.textContent = '删除';
+      delBtn.addEventListener('click', function () {
+        if (confirm('确定删除这条待办吗？')) {
+          deleteTodo(t.id);
+          render();
+        }
+      });
+
+      li.appendChild(content);
+      li.appendChild(delBtn);
+      frag.appendChild(li);
+    });
+    list.appendChild(frag);
+  }
+
+  // ---------- 事件绑定 ----------
+  function handleAdd() {
+    var titleInput = document.getElementById('titleInput');
+    var title = titleInput.value.trim();
+    if (!title) {
+      titleInput.focus();
+      return;
+    }
+    var category = document.getElementById('categorySelect').value;
+    var priority = document.getElementById('prioritySelect').value;
+    addTodo(title, category, priority);
+    titleInput.value = '';
+    titleInput.focus();
+    render();
+  }
+
+  function bindEvents() {
+    document.getElementById('addBtn').addEventListener('click', handleAdd);
+    document.getElementById('titleInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') handleAdd();
+    });
+    document.getElementById('filterCategory').addEventListener('change', render);
+    document.getElementById('filterPriority').addEventListener('change', render);
+    document.getElementById('searchInput').addEventListener('input', render);
+  }
+
+  // ---------- 初始化 ----------
+  function init() {
+    todos = loadTodos();
+    bindEvents();
+    render();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>轻松熊 2048（实验性项目）· 梓涵的桌面</title>
+<meta name="description" content="一个用原生 JavaScript 手写的轻松熊主题 2048 小游戏，用于练习数组位移合并与键盘/触摸双输入。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='22' cy='24' r='14' fill='%23C08B4F'/><circle cx='78' cy='24' r='14' fill='%23C08B4F'/><circle cx='50' cy='56' r='38' fill='%23C08B4F'/><circle cx='38' cy='50' r='4' fill='%234A2E1B'/><circle cx='62' cy='50' r='4' fill='%234A2E1B'/></svg>">
+<link rel="stylesheet" href="assets/css/style.min.css">
+<link rel="stylesheet" href="assets/css/game.min.css">
+<link rel="canonical" href="https://9255555.github.io/portfolio/bear2048.html">
+<meta name="theme-color" content="#FBF5EA">
+<meta name="author" content="杨梓涵">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="梓涵的桌面">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="轻松熊 2048（实验性项目）· 梓涵的桌面">
+<meta property="og:description" content="一个用原生 JavaScript 手写的轻松熊主题 2048 小游戏，用于练习数组位移合并与键盘/触摸双输入。">
+<meta property="og:url" content="https://9255555.github.io/portfolio/bear2048.html">
+<meta property="og:image" content="https://9255555.github.io/portfolio/assets/img/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="梓涵的桌面 · 手账风个人作品集首页">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="轻松熊 2048（实验性项目）· 梓涵的桌面">
+<meta name="twitter:description" content="一个用原生 JavaScript 手写的轻松熊主题 2048 小游戏，用于练习数组位移合并与键盘/触摸双输入。">
+<meta name="twitter:image" content="https://9255555.github.io/portfolio/assets/img/og-cover.png">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bear" viewBox="0 0 100 100">
+    <circle cx="24" cy="26" r="13" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.4"/>
+    <circle cx="76" cy="26" r="13" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.4"/>
+    <circle cx="24" cy="26" r="5.6" fill="#F2CE6B"/>
+    <circle cx="76" cy="26" r="5.6" fill="#F2CE6B"/>
+    <circle cx="50" cy="54" r="33" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.4"/>
+    <ellipse cx="50" cy="64" rx="17" ry="12" fill="#FFFFFF"/>
+    <circle cx="39" cy="48" r="3.1" fill="#4A2E1B"/>
+    <circle cx="61" cy="48" r="3.1" fill="#4A2E1B"/>
+    <ellipse cx="50" cy="58" rx="3.4" ry="2.6" fill="#4A2E1B"/>
+    <path d="M50 60.6v3.2M50 63.8c-1.6 2.4-4 2.6-5.6 1.4M50 63.8c1.6 2.4 4 2.6 5.6 1.4" stroke="#4A2E1B" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+    <ellipse cx="29" cy="59" rx="5.4" ry="3.4" fill="#F3B7B7" opacity=".5"/>
+    <ellipse cx="71" cy="59" rx="5.4" ry="3.4" fill="#F3B7B7" opacity=".5"/>
+  </symbol>
+  <symbol id="i-paw" viewBox="0 0 100 100">
+    <ellipse cx="50" cy="66" rx="19" ry="16" fill="currentColor"/>
+    <ellipse cx="25" cy="42" rx="8.5" ry="10.5" fill="currentColor" transform="rotate(-18 25 42)"/>
+    <ellipse cx="42" cy="30" rx="8" ry="10" fill="currentColor"/>
+    <ellipse cx="60" cy="30" rx="8" ry="10" fill="currentColor"/>
+    <ellipse cx="77" cy="43" rx="8.5" ry="10.5" fill="currentColor" transform="rotate(18 77 43)"/>
+  </symbol>
+  <symbol id="i-honey" viewBox="0 0 100 100">
+    <rect x="27" y="36" width="46" height="46" rx="12" fill="#F3D9A4" stroke="#6F4B2E" stroke-width="2.6"/>
+    <rect x="33" y="24" width="34" height="11" rx="5" fill="#E3C089" stroke="#6F4B2E" stroke-width="2.4"/>
+    <rect x="32" y="47" width="36" height="17" rx="6" fill="#FFFDF6" opacity=".9"/>
+    <path d="M40 55h20M40 62h12" stroke="#6F4B2E" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-leaf" viewBox="0 0 100 100">
+    <path d="M50 12c23 9 31 31 22 54-21 7-39-4-45-23C21 28 33 16 50 12z" fill="#D5E8DD" stroke="#8FBFA8" stroke-width="2.6"/>
+    <path d="M50 16v60" stroke="#8FBFA8" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M50 34l-14 8M50 44l14 9M50 54l-12 7" stroke="#8FBFA8" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+  </symbol>
+  <symbol id="i-bear-thumb" viewBox="0 0 100 100">
+    <ellipse cx="79" cy="38" rx="14" ry="13" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.6"/>
+    <ellipse cx="72" cy="21" rx="6.5" ry="10" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.6" transform="rotate(-14 72 21)"/>
+    <circle cx="72" cy="24" r="4" fill="#F2CE6B"/>
+    <path d="M71 37h13M72 42h11" stroke="#6F4B2E" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M46 66C58 62 66 54 70 44L82 48C78 62 66 72 52 76Z" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.4"/>
+    <path d="M22 96v-8c0-10 6-17 14-17s14 7 14 17v8z" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.6"/>
+    <circle cx="16" cy="30" r="11" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.6"/>
+    <circle cx="55" cy="27" r="10" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.6"/>
+    <circle cx="16" cy="33" r="5" fill="#F2CE6B"/>
+    <circle cx="55" cy="30" r="4.5" fill="#F2CE6B"/>
+    <circle cx="36" cy="50" r="27" fill="#C08B4F" stroke="#6F4B2E" stroke-width="2.8"/>
+    <ellipse cx="36" cy="58" rx="10" ry="7.5" fill="#FFFDF4"/>
+    <circle cx="25" cy="47" r="3" fill="#4A2E1B"/>
+    <circle cx="47" cy="47" r="3" fill="#4A2E1B"/>
+    <ellipse cx="36" cy="55" rx="2.2" ry="1.9" fill="#4A2E1B"/>
+    <path d="M36 57v2.2M36 59.2c-1.3 1.7-3 1.8-4.2 1M36 59.2c1.3 1.7 3 1.8 4.2 1" stroke="#4A2E1B" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M10 76l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z" fill="#F2CE6B"/>
+    <path d="M88 66l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z" fill="#F2CE6B"/>
+  </symbol>
+</svg>
+
+<header class="site-header">
+  <div class="wrap topbar">
+    <a class="brand" href="index.html">
+      <svg class="brand__bear" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-bear"/></svg>
+      <span class="brand__text">梓涵的桌面<em>a small desk</em></span>
+    </a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="works.html" class="is-active">作品</a>
+      <a href="contact.html" class="nav__cta">留言</a>
+    </nav>
+  </div>
+</header>
+
+<main class="site-main">
+
+  <section class="wrap game-page">
+    <a class="game-back reveal" href="works.html">← 回作品列表</a>
+
+    <div class="game-head reveal">
+      <span class="eyebrow">Small game</span>
+      <h1>轻松熊 <span class="hl">2048</span></h1>
+      <p class="muted">方向键或滑动，把一样的数字推到一块儿。合到 2048，会有只小熊出来。</p>
+    </div>
+
+    <div class="game-shell reveal">
+      <div class="game-bar">
+        <div class="score-box"><span>分数</span><strong id="score">0</strong></div>
+        <div class="score-box"><span>最高</span><strong id="best">0</strong></div>
+        <button class="btn btn--small" id="restart" type="button">重开一局</button>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" role="application" aria-label="2048 棋盘，用方向键操作" tabindex="0"></div>
+        <div class="game-overlay" id="overlay" hidden>
+          <svg class="overlay__bear" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-bear-thumb"/></svg>
+          <h3 id="overlay-title">合成到 2048 了</h3>
+          <p id="overlay-text">小熊给你点了个赞。</p>
+          <div class="overlay__actions">
+            <button class="btn btn--primary" id="again" type="button">再来一局</button>
+            <button class="btn" id="keep" type="button" hidden>继续玩</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="game-hint">电脑：方向键或 W A S D　·　手机：上下左右滑动</p>
+    </div>
+
+    <div class="game-note reveal">
+      <div class="sticky-note" style="max-width:430px;margin:0 auto;transform:rotate(-.9deg);">
+        这个小游戏是一个下午写的，用的是最笨的写法：每次移动把四行拆开，合并，再放回去。
+        合不出来也没关系，反正小熊一直在。
+      </div>
+    </div>
+
+    <div class="game-next reveal">
+      <a class="btn btn--ghost" href="works.html">看看别的作品 →</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <svg class="footer__paw" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-paw"/></svg>
+    <p>这个网站是我自己写的：一些 CSS、很多次保存，和一杯放凉的茶。</p>
+    <p class="footer__meta">© <span data-year>2026</span> 杨梓涵 · 武汉理工大学 数字经济</p>
+  </div>
+</footer>
+
+<script src="assets/js/site.min.js" defer></script>
+<script src="assets/js/game2048.min.js" defer></script>
+</body>
+</html>
